@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f3d28" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Family Card Night</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-512.png" />
+  <style>
+    :root {
+      --felt: #114b32;
+      --felt-dark: #0a2e1e;
+      --gold: #f5b914;
+      --gold-light: #ffe07d;
+      --card-w: 84px;
+      --card-h: 122px;
+      --panel: rgba(8, 32, 22, 0.88);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at center, var(--felt) 0%, var(--felt-dark) 100%);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(0,0,0,0.35);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.15rem; color: var(--gold); }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .hdr-btns { display: flex; gap: 8px; align-items: center; }
+    button {
+      background: #1d6f4b;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    button:active { transform: scale(0.96); }
+    button.gold { background: var(--gold); color: #16233b; border-color: #fff; }
+    button.danger { background: #c93434; }
+    button.secondary { background: rgba(255,255,255,0.12); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Lobby */
+    #lobby {
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+      flex: 1;
+    }
+    .hero { text-align: center; margin-bottom: 22px; }
+    .hero h1 { margin: 0 0 6px; font-size: 1.9rem; color: var(--gold); }
+    .hero p { margin: 0; color: #cde7da; font-size: 0.98rem; }
+
+    .setup-bar {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .setup-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .setup-group label { font-size: 0.85rem; color: #a7d4be; font-weight: 600; }
+    select, input[type="text"] {
+      background: #0c3523;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .game-card {
+      background: var(--panel);
+      border: 2px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .game-card:hover { transform: translateY(-3px); border-color: var(--gold); }
+    .game-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      width: fit-content;
+    }
+    .game-card h2 { margin: 4px 0; font-size: 1.3rem; }
+    .game-card p { margin: 0; font-size: 0.88rem; color: #c4e2d3; line-height: 1.4; }
+
+    /* Table View */
+    #tableView {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 10px;
+    }
+    .status-banner {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(245, 185, 20, 0.45);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+    .opponents-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .opp-box {
+      background: rgba(0,0,0,0.32);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 8px 14px;
+      min-width: 135px;
+      text-align: center;
+    }
+    .opp-box.active { border-color: var(--gold); box-shadow: 0 0 12px rgba(245,185,20,0.35); }
+    .center-board {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      padding: 12px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 16px;
+      min-height: 165px;
+    }
+    .pile-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #b8decb;
+    }
+
+    /* Playing Cards */
+    .card {
+      width: var(--card-w);
+      height: var(--card-h);
+      border-radius: 11px;
+      background: #fff;
+      color: #161b22;
+      border: 2px solid #d0d7de;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 7px;
+      font-weight: 800;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.14s, box-shadow 0.14s;
+      flex-shrink: 0;
+    }
+    .card.playable {
+      border: 3px solid var(--gold);
+      box-shadow: 0 0 14px rgba(245, 185, 20, 0.75);
+      transform: translateY(-6px);
+    }
+    .card.selected {
+      border: 3px solid #38bdf8;
+      transform: translateY(-12px);
+    }
+    .card.back {
+      background: repeating-linear-gradient(45deg, #1b4d9b, #1b4d9b 8px, #143a75 8px, #143a75 16px);
+      border: 3px solid #fff;
+      color: #fff;
+      align-items: center;
+      justify-content: center;
+    }
+    .card.red { color: #d1242f; }
+    .card.uno-red { background: #dc2626; color: #fff; border-color: #fff; }
+    .card.uno-blue { background: #2563eb; color: #fff; border-color: #fff; }
+    .card.uno-green { background: #16a34a; color: #fff; border-color: #fff; }
+    .card.uno-yellow { background: #eab308; color: #182232; border-color: #fff; }
+    .card.uno-wild { background: linear-gradient(135deg, #dc2626 25%, #2563eb 25% 50%, #16a34a 50% 75%, #eab308 75%); color: #fff; text-shadow: 0 1px 3px #000; border-color: #fff; }
+
+    .card-top { font-size: 0.92rem; line-height: 1; }
+    .card-mid { font-size: 1.45rem; text-align: center; line-height: 1.1; }
+    .card-bot { font-size: 0.72rem; text-align: right; opacity: 0.85; }
+
+    .hand-area {
+      background: rgba(0,0,0,0.35);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hand-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .hand-cards {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 4px 6px;
+      min-height: 145px;
+      align-items: center;
+    }
+    .melds-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+    .meld-pill {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 8px;
+      padding: 5px 10px;
+    }
+
+    /* Modals & Curtain */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 20, 13, 0.96);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 100;
+      text-align: center;
+    }
+    .modal-box {
+      background: #103b28;
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 22px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    }
+    .color-choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    #installBanner {
+      display: none;
+      background: #173f8a;
+      border: 1px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img src="./icon-192.png" alt="Cards Icon" />
+      <span>Family Card Night</span>
+    </div>
+    <div class="hdr-btns">
+      <button id="installBtn" class="gold" style="display:none;">Install App</button>
+      <button id="rulesBtn" class="secondary" style="display:none;">Rules</button>
+      <button id="scoresBtn" class="secondary">Scores</button>
+      <button id="homeBtn" class="secondary" style="display:none;">Lobby</button>
+    </div>
+  </header>
+
+  <main id="lobby">
+    <div id="installBanner">
+      <span>Install <strong>Family Card Night</strong> on your Android home screen for full-screen play!</span>
+      <button id="bannerInstallBtn" class="gold">Install</button>
+    </div>
+
+    <div class="hero">
+      <h1>Choose Tonight's Card Game</h1>
+      <p>Play together with Pass &amp; Play privacy curtains or challenge smart AI bots.</p>
+    </div>
+
+    <div class="setup-bar">
+      <div class="setup-group">
+        <label for="modeSelect">Mode:</label>
+        <select id="modeSelect">
+          <option value="bots">1 Player vs AI Bots</option>
+          <option value="pass">Pass &amp; Play (Family Tablet/Phone)</option>
+        </select>
+      </div>
+      <div class="setup-group">
+        <label for="playerCount">Players:</label>
+        <select id="playerCount">
+          <option value="2">2 Players</option>
+          <option value="3" selected>3 Players</option>
+          <option value="4">4 Players</option>
+        </select>
+      </div>
+      <div class="setup-group">
+        <label for="p1Name">Your Name:</label>
+        <input id="p1Name" type="text" value="Andrew" maxlength="14" style="width:115px;" />
+      </div>
+    </div>
+
+    <div class="games-grid">
+      <div class="game-card">
+        <div>
+          <span class="game-badge" style="background:#dc2626;">Ages 6+ • Fast</span>
+          <h2>UNO</h2>
+          <p>Match colors or numbers, unleash Skip, Reverse, Draw Two &amp; Wild +4 cards, and shout UNO before getting caught!</p>
+        </div>
+        <button class="gold" onclick="startGame('uno')">Play UNO</button>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <span class="game-badge" style="background:#2563eb;">2 Players • Classic</span>
+          <h2>Gin Rummy</h2>
+          <p>Form 3+ card Sets and Runs, minimize your Deadwood points, and Knock or declare Gin for bonus points.</p>
+        </div>
+        <button class="gold" onclick="startGame('gin')">Play Gin Rummy</button>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <span class="game-badge" style="background:#7c3aed;">2-4 Players • Strategy</span>
+          <h2>Canasta</h2>
+          <p>Double-deck meld building with Wild 2s &amp; Jokers, Red 3 bonuses, Frozen discard pile pickups, and 7-card Canastas.</p>
+        </div>
+        <button class="gold" onclick="startGame('canasta')">Play Canasta</button>
+      </div>
+
+      <div class="game-card">
+        <div>
+          <span class="game-badge" style="background:#16a34a;">2-4 Players • Family</span>
+          <h2>Monopoly Deal</h2>
+          <p>Play up to 3 cards per turn! Collect 3 full Property Sets, charge Rent, steal deals, and block with Just Say No!</p>
+        </div>
+        <button class="gold" onclick="startGame('deal')">Play Monopoly Deal</button>
+      </div>
+    </div>
+  </main>
+
+  <section id="tableView">
+    <div class="status-banner">
+      <div id="turnInfo"><strong>Turn:</strong> —</div>
+      <div id="gameStatus">Ready</div>
+    </div>
+
+    <div id="opponentsRow" class="opponents-row"></div>
+
+    <div id="centerBoard" class="center-board"></div>
+
+    <div class="hand-area">
+      <div class="hand-header">
+        <div id="handTitle"><strong>Your Hand</strong></div>
+        <div id="actionButtons" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+      </div>
+      <div id="playerMelds" class="melds-strip"></div>
+      <div id="handCards" class="hand-cards"></div>
+    </div>
+  </section>
+
+  <!-- Privacy Curtain for Pass & Play -->
+  <div id="curtainOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 id="curtainTitle" style="color:var(--gold); margin-top:0;">Pass the Device</h2>
+      <p id="curtainText" style="color:#d6eee2; font-size:1.05rem;">Hand the screen to the next player so nobody peeks at their cards!</p>
+      <button class="gold" style="margin-top:14px; font-size:1.05rem; padding:12px 24px;" onclick="closeCurtain()">I'm Ready — Show My Cards</button>
+    </div>
+  </div>
+
+  <!-- Wild Color Picker -->
+  <div id="colorOverlay" class="overlay">
+    <div class="modal-box">
+      <h2 style="color:var(--gold); margin-top:0;">Choose Wild Color</h2>
+      <div class="color-choices">
+        <button style="background:#dc2626; padding:16px;" onclick="resolveWildColor('red')">Red</button>
+        <button style="background:#2563eb; padding:16px;" onclick="resolveWildColor('blue')">Blue</button>
+        <button style="background:#16a34a; padding:16px;" onclick="resolveWildColor('green')">Green</button>
+        <button style="background:#eab308; color:#111; padding:16px;" onclick="resolveWildColor('yellow')">Yellow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules / Scoreboard Modal -->
+  <div id="infoOverlay" class="overlay">
+    <div class="modal-box" style="text-align:left;">
+      <h2 id="infoTitle" style="color:var(--gold); margin-top:0;">Rules</h2>
+      <div id="infoBody" style="color:#dff3e8; line-height:1.5; font-size:0.93rem; max-height:60vh; overflow-y:auto;"></div>
+      <div style="text-align:right; margin-top:16px;">
+        <button class="gold" onclick="document.getElementById('infoOverlay').style.display='none'">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Register PWA Service Worker & Install Prompt
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').style.display = 'inline-block';
+      document.getElementById('installBanner').style.display = 'flex';
+    });
+    async function triggerInstall() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      document.getElementById('installBtn').style.display = 'none';
+      document.getElementById('installBanner').style.display = 'none';
+    }
+    document.getElementById('installBtn').onclick = triggerInstall;
+    document.getElementById('bannerInstallBtn').onclick = triggerInstall;
+
+    // Persistent Leaderboard
+    const scores = JSON.parse(localStorage.getItem('fcn_scores') || '{}');
+    function addWin(name, pts = 1) {
+      scores[name] = (scores[name] || 0) + pts;
+      localStorage.setItem('fcn_scores', JSON.stringify(scores));
+    }
+
+    // Sound FX
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function beep(freq = 520, dur = 0.07) {
+      try {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch(e) {}
+    }
+
+    // Game State
+    let G = null;
+
+    const RULES = {
+      uno: `<p><strong>Goal:</strong> Be the first player to empty your hand.</p>
+            <ul><li>Match the top discard card by <strong>Color</strong> or <strong>Number/Symbol</strong>, or play a <strong>Wild</strong> card.</li>
+            <li>Tap <strong>Shout UNO!</strong> when down to 1 card so opponents can't catch you (+2 penalty).</li></ul>`,
+      gin: `<p><strong>Goal:</strong> Group cards into 3+ card <strong>Sets</strong> (same rank) or <strong>Runs</strong> (same suit in sequence).</p>
+            <ul><li>Draw 1 card from Deck or Discard, then discard 1 card.</li>
+            <li>When ungrouped <strong>Deadwood</strong> is 10 points or less, tap <strong>Knock</strong> (or <strong>Gin</strong> at 0) to end the hand!</li></ul>`,
+      canasta: `<p><strong>Goal:</strong> Build 7-card melds (<strong>Canastas</strong>) using a double deck + Jokers (2s and Jokers are Wild).</p>
+            <ul><li>Draw 2 cards (or pick up the Discard pile if you hold a matching pair), lay down 3+ card rank melds, and discard 1 card.</li>
+            <li>Natural Canasta = +500 pts; Dirty Canasta (with wilds) = +300 pts.</li></ul>`,
+      deal: `<p><strong>Goal:</strong> Be the first to collect <strong>3 complete Property Sets</strong> of different colors.</p>
+            <ul><li>Draw 2 cards at the start of your turn and play up to <strong>3 cards</strong> (Properties, Money into your Bank, or Action cards like Pass Go, Rent, Debt Collector, Sly Deal, and Deal Breaker).</li></ul>`
+    };
+
+    document.getElementById('rulesBtn').onclick = () => {
+      if (!G) return;
+      document.getElementById('infoTitle').textContent = G.type.toUpperCase() + ' Rules';
+      document.getElementById('infoBody').innerHTML = RULES[G.type];
+      document.getElementById('infoOverlay').style.display = 'flex';
+    };
+
+    document.getElementById('scoresBtn').onclick = () => {
+      document.getElementById('infoTitle').textContent = 'Family Leaderboard';
+      const entries = Object.entries(scores).sort((a,b) => b[1] - a[1]);
+      document.getElementById('infoBody').innerHTML = entries.length
+        ? entries.map(([n, s]) => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.12);"><span>${n}</span><strong>${s} pts</strong></div>`).join('')
+        : '<p>No games completed yet. Win a round to get on the board!</p>';
+      document.getElementById('infoOverlay').style.display = 'flex';
+    };
+
+    document.getElementById('homeBtn').onclick = () => {
+      G = null;
+      document.getElementById('tableView').style.display = 'none';
+      document.getElementById('lobby').style.display = 'block';
+      document.getElementById('homeBtn').style.display = 'none';
+      document.getElementById('rulesBtn').style.display = 'none';
+    };
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function setupPlayers(countOverride) {
+      const mode = document.getElementById('modeSelect').value;
+      const count = countOverride || parseInt(document.getElementById('playerCount').value, 10);
+      const p1 = document.getElementById('p1Name').value.trim() || 'Player 1';
+      const botNames = ['Sparky Bot', 'Clever Fox', 'Captain Ace'];
+      const players = [];
+      for (let i = 0; i < count; i++) {
+        players.push({
+          id: i,
+          name: i === 0 ? p1 : (mode === 'pass' ? `Player ${i + 1}` : botNames[i - 1]),
+          isBot: mode === 'bots' && i > 0,
+          hand: [],
+          melds: [],
+          bank: [],
+          props: {},
+          saidUno: false,
+          red3s: 0
+        });
+      }
+      return { mode, players };
+    }
+
+    function startGame(type) {
+      beep(620, 0.09);
+      document.getElementById('lobby').style.display = 'none';
+      document.getElementById('tableView').style.display = 'flex';
+      document.getElementById('homeBtn').style.display = 'inline-block';
+      document.getElementById('rulesBtn').style.display = 'inline-block';
+
+      if (type === 'uno') initUno();
+      if (type === 'gin') initGin();
+      if (type === 'canasta') initCanasta();
+      if (type === 'deal') initDeal();
+    }
+
+    function nextTurn(step = 1) {
+      const n = G.players.length;
+      G.turn = (G.turn + step * G.dir + n * 4) % n;
+      G.phase = 'draw';
+      G.playsLeft = 3;
+      G.selected = [];
+      const cur = G.players[G.turn];
+
+      if (G.type === 'deal') {
+        drawCards(cur, 2);
+        G.phase = 'play';
+      }
+
+      render();
+
+      if (cur.isBot) {
+        setTimeout(() => runBotTurn(), 850);
+      } else if (G.mode === 'pass') {
+        document.getElementById('curtainTitle').textContent = `Pass to ${cur.name}`;
+        document.getElementById('curtainText').textContent = `Make sure only ${cur.name} is looking at the screen!`;
+        document.getElementById('curtainOverlay').style.display = 'flex';
+      }
+    }
+
+    function closeCurtain() {
+      document.getElementById('curtainOverlay').style.display = 'none';
+      render();
+    }
+
+    function drawCards(player, count) {
+      for (let i = 0; i < count; i++) {
+        if (G.deck.length === 0 && G.discard.length > 1) {
+          const top = G.discard.pop();
+          G.deck = shuffle(G.discard);
+          G.discard = [top];
+        }
+        if (G.deck.length > 0) {
+          const c = G.deck.pop();
+          if (G.type === 'canasta' && c.rank === '3' && (c.suit === '♥' || c.suit === '♦')) {
+            player.red3s++;
+            i--; // replacement draw
+          } else {
+            player.hand.push(c);
+          }
+        }
+      }
+    }
+
+    function endRound(winner, msg, pts = 10) {
+      addWin(winner.name, pts);
+      G.status = `🏆 ${winner.name} wins! ${msg}`;
+      G.over = true;
+      beep(880, 0.25);
+      render();
+    }
+
+    // ==================== 1. UNO ====================
+    function initUno() {
+      const { mode, players } = setupPlayers();
+      const colors = ['red', 'blue', 'green', 'yellow'];
+      const vals = ['0','1','2','3','4','5','6','7','8','9','Skip','Rev','+2'];
+      let deck = [];
+      colors.forEach(c => {
+        vals.forEach(v => {
+          deck.push({ color: c, val: v });
+          if (v !== '0') deck.push({ color: c, val: v });
+        });
+      });
+      for (let i = 0; i < 4; i++) {
+        deck.push({ color: 'wild', val: 'Wild' });
+        deck.push({ color: 'wild', val: '+4' });
+      }
+      deck = shuffle(deck);
+      players.forEach(p => { p.hand = deck.splice(0, 7); });
+      let first = deck.pop();
+      while (first.color === 'wild') { deck.unshift(first); first = deck.pop(); }
+      G = { type: 'uno', mode, players, deck, discard: [first], activeColor: first.color, turn: 0, dir: 1, status: 'Match color or number!', over: false };
+      render();
+    }
+
+    function canPlayUno(card) {
+      const top = G.discard[G.discard.length - 1];
+      return card.color === 'wild' || card.color === G.activeColor || card.val === top.val;
+    }
+
+    function playUnoCard(idx) {
+      if (G.over) return;
+      const p = G.players[G.turn];
+      if (p.isBot) return;
+      const card = p.hand[idx];
+      if (!canPlayUno(card)) return;
+      p.hand.splice(idx, 1);
+      G.discard.push(card);
+      beep(580, 0.08);
+
+      if (p.hand.length === 0) return endRound(p, 'Emptied their hand in UNO!', 25);
+
+      if (card.color === 'wild') {
+        G.pendingWild = card;
+        document.getElementById('colorOverlay').style.display = 'flex';
+        return;
+      }
+      G.activeColor = card.color;
+      applyUnoEffect(card);
+    }
+
+    function resolveWildColor(color) {
+      document.getElementById('colorOverlay').style.display = 'none';
+      G.activeColor = color;
+      const card = G.pendingWild;
+      G.pendingWild = null;
+      applyUnoEffect(card);
+    }
+
+    function applyUnoEffect(card) {
+      const n = G.players.length;
+      let step = 1;
+      if (card.val === 'Rev') {
+        if (n === 2) step = 2;
+        else G.dir *= -1;
+        G.status = 'Direction reversed!';
+      } else if (card.val === 'Skip') {
+        step = 2;
+        G.status = 'Next player skipped!';
+      } else if (card.val === '+2') {
+        const victim = G.players[(G.turn + G.dir + n) % n];
+        drawCards(victim, 2);
+        step = 2;
+        G.status = `${victim.name} draws 2 cards!`;
+      } else if (card.val === '+4') {
+        const victim = G.players[(G.turn + G.dir + n) % n];
+        drawCards(victim, 4);
+        step = 2;
+        G.status = `${victim.name} draws 4 cards! Color is ${G.activeColor.toUpperCase()}.`;
+      } else {
+        G.status = `Active color: ${G.activeColor.toUpperCase()}`;
+      }
+      nextTurn(step);
+    }
+
+    // ==================== 2. GIN RUMMY ====================
+    function createStandardDeck(decks = 1, jokers = 0) {
+      const suits = ['♠', '♥', '♦', '♣'];
+      const ranks = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+      const d = [];
+      for (let k = 0; k < decks; k++) {
+        suits.forEach(suit => ranks.forEach((rank, idx) => d.push({ suit, rank, order: idx + 1 })));
+      }
+      for (let j = 0; j < jokers; j++) d.push({ suit: '★', rank: 'JOKER', order: 0 });
+      return shuffle(d);
+    }
+
+    function cardDeadwoodVal(c) {
+      if (c.order >= 10) return 10;
+      return c.order;
+    }
+
+    function evaluateGinHand(hand) {
+      // Find greedy disjoint sets & runs to compute deadwood
+      const used = new Set();
+      const melds = [];
+      // Sets by rank
+      const byRank = {};
+      hand.forEach((c, i) => { (byRank[c.rank] = byRank[c.rank] || []).push(i); });
+      Object.entries(byRank).forEach(([r, idxs]) => {
+        if (idxs.length >= 3) {
+          melds.push(`${r}s (${idxs.length})`);
+          idxs.forEach(i => used.add(i));
+        }
+      });
+      // Runs by suit
+      const bySuit = {};
+      hand.forEach((c, i) => { if (!used.has(i)) (bySuit[c.suit] = bySuit[c.suit] || []).push({ i, order: c.order, rank: c.rank }); });
+      Object.entries(bySuit).forEach(([s, list]) => {
+        list.sort((a,b) => a.order - b.order);
+        let run = [list[0]];
+        for (let k = 1; k < list.length; k++) {
+          if (list[k].order === run[run.length - 1].order + 1) run.push(list[k]);
+          else {
+            if (run.length >= 3) { melds.push(`${run[0].rank}-${run[run.length-1].rank}${s}`); run.forEach(x => used.add(x.i)); }
+            run = [list[k]];
+          }
+        }
+        if (run && run.length >= 3) { melds.push(`${run[0].rank}-${run[run.length-1].rank}${s}`); run.forEach(x => used.add(x.i)); }
+      });
+      let deadwood = 0;
+      hand.forEach((c, i) => { if (!used.has(i)) deadwood += cardDeadwoodVal(c); });
+      return { melds, deadwood };
+    }
+
+    function initGin() {
+      const { mode, players } = setupPlayers(2);
+      const deck = createStandardDeck(1, 0);
+      players.forEach(p => { p.hand = deck.splice(0, 10); });
+      G = { type: 'gin', mode, players, deck, discard: [deck.pop()], turn: 0, dir: 1, phase: 'draw', status: 'Draw from Deck or Discard pile.', over: false };
+      render();
+    }
+
+    function ginKnock() {
+      const p = G.players[G.turn];
+      const opp = G.players[1 - G.turn];
+      const pEval = evaluateGinHand(p.hand);
+      const oEval = evaluateGinHand(opp.hand);
+      if (pEval.deadwood === 0) {
+        endRound(p, `GIN! 0 Deadwood vs ${oEval.deadwood} (+25 Gin Bonus)`, 25 + oEval.deadwood);
+      } else if (oEval.deadwood <= pEval.deadwood) {
+        endRound(opp, `UNDERCUT! ${opp.name} had ${oEval.deadwood} vs ${pEval.deadwood}`, 25 + (pEval.deadwood - oEval.deadwood));
+      } else {
+        endRound(p, `Knocked with ${pEval.deadwood} deadwood vs ${oEval.deadwood}`, oEval.deadwood - pEval.deadwood);
+      }
+    }
+
+    // ==================== 3. CANASTA ====================
+    function initCanasta() {
+      const { mode, players } = setupPlayers();
+      const deck = createStandardDeck(2, 4);
+      G = { type: 'canasta', mode, players, deck, discard: [], turn: 0, dir: 1, phase: 'draw', frozen: false, status: 'Draw 2 cards or pick up Discard pile.', over: false };
+      players.forEach(p => drawCards(p, 11));
+      const first = G.deck.pop();
+      G.discard.push(first);
+      if (first.rank === '2' || first.rank === 'JOKER') G.frozen = true;
+      render();
+    }
+
+    function isCanastaWild(c) { return c.rank === '2' || c.rank === 'JOKER'; }
+
+    function meldSelectedCanasta() {
+      const p = G.players[G.turn];
+      if (G.phase !== 'play' || G.selected.length < 3) return;
+      const chosen = G.selected.map(i => p.hand[i]);
+      const naturals = chosen.filter(c => !isCanastaWild(c));
+      const wilds = chosen.filter(c => isCanastaWild(c));
+      if (naturals.length < 2 || wilds.length > naturals.length) {
+        G.status = 'Need at least 2 matching natural cards and no more wilds than naturals.';
+        render(); return;
+      }
+      const rank = naturals[0].rank;
+      if (!naturals.every(c => c.rank === rank)) {
+        G.status = 'Natural cards in a meld must share the same rank!';
+        render(); return;
+      }
+      // Remove from hand descending
+      [...G.selected].sort((a,b) => b - a).forEach(i => p.hand.splice(i, 1));
+      G.selected = [];
+      let existing = p.melds.find(m => m.rank === rank);
+      if (!existing) {
+        existing = { rank, cards: [] };
+        p.melds.push(existing);
+      }
+      existing.cards.push(...chosen);
+      beep(700, 0.1);
+      G.status = `Melded ${chosen.length}x ${rank}s!`;
+      render();
+    }
+
+    // ==================== 4. MONOPOLY DEAL ====================
+    const PROP_SETS = {
+      Brown: { need: 2, color: '#7c4a2d', rent: [1, 2] },
+      'Light Blue': { need: 3, color: '#38bdf8', rent: [1, 2, 3] },
+      Pink: { need: 3, color: '#ec4899', rent: [1, 2, 4] },
+      Orange: { need: 3, color: '#f97316', rent: [1, 3, 5] },
+      Red: { need: 3, color: '#dc2626', rent: [2, 3, 6] },
+      Yellow: { need: 3, color: '#eab308', rent: [2, 4, 6] },
+      Green: { need: 3, color: '#16a34a', rent: [2, 4, 7] },
+      'Dark Blue': { need: 2, color: '#1d4ed8', rent: [3, 8] }
+    };
+
+    function initDeal() {
+      const { mode, players } = setupPlayers();
+      let deck = [];
+      Object.entries(PROP_SETS).forEach(([set, info]) => {
+        for (let i = 0; i < info.need + 1; i++) {
+          deck.push({ kind: 'prop', set, name: `${set} Property`, val: 2, color: info.color });
+        }
+      });
+      [1,1,2,2,3,3,4,5].forEach(m => {
+        deck.push({ kind: 'money', name: `$${m}M Cash`, val: m });
+        deck.push({ kind: 'money', name: `$${m}M Cash`, val: m });
+      });
+      for (let i = 0; i < 6; i++) deck.push({ kind: 'action', act: 'passgo', name: 'Pass Go (+2)', val: 1 });
+      for (let i = 0; i < 4; i++) deck.push({ kind: 'action', act: 'rent', name: 'All-Color Rent ($3M)', val: 2 });
+      for (let i = 0; i < 3; i++) deck.push({ kind: 'action', act: 'debt', name: 'Debt Collector ($5M)', val: 3 });
+      for (let i = 0; i < 3; i++) deck.push({ kind: 'action', act: 'sly', name: 'Sly Deal (Steal 1)', val: 3 });
+      for (let i = 0; i < 2; i++) deck.push({ kind: 'action', act: 'breaker', name: 'Deal Breaker (Steal Set)', val: 5 });
+      for (let i = 0; i < 3; i++) deck.push({ kind: 'action', act: 'sayno', name: 'Just Say No!', val: 4 });
+
+      deck = shuffle(deck);
+      players.forEach(p => { p.hand = deck.splice(0, 5); });
+      drawCards(players[0], 2);
+      G = { type: 'deal', mode, players, deck, discard: [], turn: 0, dir: 1, phase: 'play', playsLeft: 3, status: 'Play up to 3 cards!', over: false };
+      render();
+    }
+
+    function countCompletedSets(p) {
+      let full = 0;
+      Object.entries(PROP_SETS).forEach(([set, info]) => {
+        if ((p.props[set] || []).length >= info.need) full++;
+      });
+      return full;
+    }
+
+    function chargePlayer(target, amount) {
+      let paid = 0;
+      while (paid < amount && target.bank.length > 0) {
+        const c = target.bank.pop();
+        paid += c.val;
+        G.players[G.turn].bank.push(c);
+      }
+      return paid;
+    }
+
+    function playDealCard(idx, asMoney = false) {
+      if (G.over || G.playsLeft <= 0) return;
+      const p = G.players[G.turn];
+      if (p.isBot) return;
+      const card = p.hand.splice(idx, 1)[0];
+      G.playsLeft--;
+      beep(600, 0.08);
+
+      if (card.kind === 'money' || asMoney) {
+        p.bank.push(card);
+        G.status = `${p.name} banked $${card.val}M.`;
+      } else if (card.kind === 'prop') {
+        p.props[card.set] = p.props[card.set] || [];
+        p.props[card.set].push(card);
+        G.status = `${p.name} placed ${card.set} Property (${p.props[card.set].length}/${PROP_SETS[card.set].need}).`;
+        if (countCompletedSets(p) >= 3) return endRound(p, 'Completed 3 full Property Sets!', 30);
+      } else if (card.kind === 'action') {
+        G.discard.push(card);
+        const opp = G.players[(G.turn + 1) % G.players.length];
+        const sayNoIdx = opp.hand.findIndex(c => c.act === 'sayno');
+        if (['rent','debt','sly','breaker'].includes(card.act) && sayNoIdx !== -1) {
+          const blocked = opp.hand.splice(sayNoIdx, 1)[0];
+          G.discard.push(blocked);
+          G.status = `🚫 ${opp.name} played JUST SAY NO! to block ${card.name}!`;
+        } else if (card.act === 'passgo') {
+          drawCards(p, 2);
+          G.status = `${p.name} played Pass Go and drew 2 cards!`;
+        } else if (card.act === 'rent') {
+          G.players.forEach(o => { if (o.id !== p.id) chargePlayer(o, 3); });
+          G.status = `${p.name} collected $3M Rent from everyone!`;
+        } else if (card.act === 'debt') {
+          const got = chargePlayer(opp, 5);
+          G.status = `${p.name} collected $${got}M Debt from ${opp.name}!`;
+        } else if (card.act === 'sly') {
+          const stealSet = Object.keys(opp.props).find(s => (opp.props[s] || []).length > 0 && (opp.props[s] || []).length < PROP_SETS[s].need);
+          if (stealSet) {
+            const stolen = opp.props[stealSet].pop();
+            p.props[stealSet] = p.props[stealSet] || [];
+            p.props[stealSet].push(stolen);
+            G.status = `${p.name} stole a ${stealSet} property from ${opp.name}!`;
+            if (countCompletedSets(p) >= 3) return endRound(p, 'Completed 3 full Property Sets!', 30);
+          } else {
+            G.status = 'No single property available to steal!';
+          }
+        } else if (card.act === 'breaker') {
+          const fullSet = Object.keys(opp.props).find(s => (opp.props[s] || []).length >= PROP_SETS[s].need);
+          if (fullSet) {
+            const stolenList = opp.props[fullSet].splice(0);
+            p.props[fullSet] = (p.props[fullSet] || []).concat(stolenList);
+            G.status = `💥 DEAL BREAKER! ${p.name} stole ${opp.name}'s complete ${fullSet} set!`;
+            if (countCompletedSets(p) >= 3) return endRound(p, 'Completed 3 full Property Sets!', 30);
+          } else {
+            G.status = 'No complete set available for Deal Breaker!';
+          }
+        }
+      }
+
+      if (G.playsLeft === 0) nextTurn(1);
+      else render();
+    }
+
+    // ==================== BOT AI ====================
+    function runBotTurn() {
+      if (!G || G.over) return;
+      const bot = G.players[G.turn];
+      if (!bot.isBot) return;
+
+      if (G.type === 'uno') {
+        const idx = bot.hand.findIndex(c => canPlayUno(c));
+        if (idx !== -1) {
+          const card = bot.hand.splice(idx, 1)[0];
+          G.discard.push(card);
+          if (bot.hand.length === 0) return endRound(bot, 'Won the UNO round!', 20);
+          if (card.color === 'wild') {
+            G.activeColor = ['red','blue','green','yellow'][Math.floor(Math.random()*4)];
+            applyUnoEffect(card);
+          } else {
+            G.activeColor = card.color;
+            applyUnoEffect(card);
+          }
+        } else {
+          drawCards(bot, 1);
+          G.status = `${bot.name} drew a card.`;
+          nextTurn(1);
+        }
+      } else if (G.type === 'gin') {
+        drawCards(bot, 1);
+        const ev = evaluateGinHand(bot.hand);
+        if (ev.deadwood <= 10) return ginKnock();
+        // Discard highest deadwood card
+        let maxIdx = 0;
+        bot.hand.forEach((c, i) => { if (cardDeadwoodVal(c) > cardDeadwoodVal(bot.hand[maxIdx])) maxIdx = i; });
+        G.discard.push(bot.hand.splice(maxIdx, 1)[0]);
+        G.status = `${bot.name} drew and discarded.`;
+        nextTurn(1);
+      } else if (G.type === 'canasta') {
+        drawCards(bot, 2);
+        G.discard.push(bot.hand.pop());
+        if (bot.hand.length === 0) return endRound(bot, 'Went out in Canasta!', 30);
+        G.status = `${bot.name} drew 2 cards and discarded.`;
+        nextTurn(1);
+      } else if (G.type === 'deal') {
+        for (let k = 0; k < 3 && bot.hand.length > 0; k++) {
+          const c = bot.hand.pop();
+          if (c.kind === 'prop') {
+            bot.props[c.set] = bot.props[c.set] || [];
+            bot.props[c.set].push(c);
+            if (countCompletedSets(bot) >= 3) return endRound(bot, 'Collected 3 Property Sets!', 30);
+          } else {
+            bot.bank.push(c);
+          }
+        }
+        G.status = `${bot.name} played cards to their bank & properties.`;
+        nextTurn(1);
+      }
+    }
+
+    // ==================== RENDER ====================
+    function renderCardHTML(c, extraClass = '', onclick = '') {
+      if (G.type === 'uno') {
+        const cls = c.color === 'wild' ? 'uno-wild' : `uno-${c.color}`;
+        return `<div class="card ${cls} ${extraClass}" onclick="${onclick}">
+          <div class="card-top">${c.val}</div>
+          <div class="card-mid">${c.val}</div>
+          <div class="card-bot">${c.color.toUpperCase()}</div>
+        </div>`;
+      }
+      if (G.type === 'gin' || G.type === 'canasta') {
+        const isRed = c.suit === '♥' || c.suit === '♦';
+        return `<div class="card ${isRed ? 'red' : ''} ${extraClass}" onclick="${onclick}">
+          <div class="card-top">${c.rank}${c.suit}</div>
+          <div class="card-mid">${c.suit}</div>
+          <div class="card-bot">${c.rank}</div>
+        </div>`;
+      }
+      if (G.type === 'deal') {
+        const headerStyle = c.color ? `background:${c.color};color:#fff;padding:2px 4px;border-radius:5px;` : '';
+        return `<div class="card ${extraClass}" onclick="${onclick}">
+          <div class="card-top" style="${headerStyle}">$${c.val}M</div>
+          <div class="card-mid" style="font-size:0.85rem;">${c.name}</div>
+          <div class="card-bot">${c.kind.toUpperCase()}</div>
+        </div>`;
+      }
+    }
+
+    function render() {
+      if (!G) return;
+      const cur = G.players[G.turn];
+      document.getElementById('turnInfo').innerHTML = `<strong>Turn:</strong> ${cur.name} ${G.type === 'deal' ? `(${G.playsLeft} plays left)` : ''}`;
+      document.getElementById('gameStatus').textContent = G.status;
+
+      // Opponents
+      const oppRow = document.getElementById('opponentsRow');
+      oppRow.innerHTML = G.players.map((p, idx) => {
+        if (idx === G.turn && G.mode === 'pass') return '';
+        let detail = `${p.hand.length} cards`;
+        if (G.type === 'canasta') detail += ` • ${p.melds.length} melds`;
+        if (G.type === 'deal') {
+          const bankSum = p.bank.reduce((s, c) => s + c.val, 0);
+          detail += ` • $${bankSum}M • ${countCompletedSets(p)}/3 sets`;
+        }
+        return `<div class="opp-box ${idx === G.turn ? 'active' : ''}">
+          <div style="font-weight:800; color:var(--gold);">${p.name}</div>
+          <div style="font-size:0.82rem; color:#d4ede1; margin-top:3px;">${detail}</div>
+        </div>`;
+      }).join('');
+
+      // Center Board
+      const center = document.getElementById('centerBoard');
+      const topDiscard = G.discard[G.discard.length - 1];
+      let centerHTML = `<div class="pile-slot">
+        <div class="card back" onclick="handleDeckClick()">DECK<br>(${G.deck.length})</div>
+        <span>Tap to Draw</span>
+      </div>`;
+      if (topDiscard) {
+        centerHTML += `<div class="pile-slot">
+          ${renderCardHTML(topDiscard, '', 'handleDiscardClick()')}
+          <span>Discard (${G.discard.length}) ${G.type === 'uno' ? '• ' + G.activeColor.toUpperCase() : ''}</span>
+        </div>`;
+      }
+      center.innerHTML = centerHTML;
+
+      // Active Human Hand (or Player 0 when bot is thinking)
+      const viewPlayer = cur.isBot ? G.players[0] : cur;
+      document.getElementById('handTitle').innerHTML = `<strong>${viewPlayer.name}'s Hand</strong> (${viewPlayer.hand.length})`;
+
+      // Action Buttons
+      const actDiv = document.getElementById('actionButtons');
+      let btns = '';
+      if (!G.over && !cur.isBot) {
+        if (G.type === 'uno' && viewPlayer.hand.length <= 2) {
+          btns += `<button class="gold" onclick="G.players[G.turn].saidUno=true; G.status='UNO shouted!'; render();">Shout UNO!</button>`;
+        }
+        if (G.type === 'gin' && G.phase === 'play') {
+          const ev = evaluateGinHand(viewPlayer.hand);
+          if (ev.deadwood <= 10) {
+            btns += `<button class="gold" onclick="ginKnock()">${ev.deadwood === 0 ? 'Declare GIN!' : `Knock (${ev.deadwood} pts)`}</button>`;
+          }
+        }
+        if (G.type === 'canasta' && G.phase === 'play') {
+          btns += `<button class="gold" onclick="meldSelectedCanasta()">Meld Selected (${G.selected.length})</button>`;
+        }
+        if (G.type === 'deal') {
+          btns += `<button class="secondary" onclick="nextTurn(1)">End Turn</button>`;
+        }
+      }
+      if (G.over) {
+        btns += `<button class="gold" onclick="startGame('${G.type}')">Play Again</button>`;
+      }
+      actDiv.innerHTML = btns;
+
+      // Melds / Properties Strip
+      const meldsDiv = document.getElementById('playerMelds');
+      if (G.type === 'gin') {
+        const ev = evaluateGinHand(viewPlayer.hand);
+        meldsDiv.innerHTML = `<span class="meld-pill">Deadwood: <strong>${ev.deadwood} pts</strong></span>` +
+          ev.melds.map(m => `<span class="meld-pill">Meld: ${m}</span>`).join('');
+      } else if (G.type === 'canasta') {
+        meldsDiv.innerHTML = `<span class="meld-pill">Red 3s: ${viewPlayer.red3s}</span>` +
+          viewPlayer.melds.map(m => `<span class="meld-pill">${m.rank}s: ${m.cards.length} cards ${m.cards.length >= 7 ? '⭐ CANASTA' : ''}</span>`).join('');
+      } else if (G.type === 'deal') {
+        const bankSum = viewPlayer.bank.reduce((s, c) => s + c.val, 0);
+        meldsDiv.innerHTML = `<span class="meld-pill">Bank: <strong>$${bankSum}M</strong></span>` +
+          Object.entries(viewPlayer.props).filter(([,list]) => list.length > 0)
+            .map(([set, list]) => `<span class="meld-pill" style="border-color:${PROP_SETS[set].color};">${set}: ${list.length}/${PROP_SETS[set].need}</span>`).join('');
+      } else {
+        meldsDiv.innerHTML = '';
+      }
+
+      // Hand Cards
+      const handDiv = document.getElementById('handCards');
+      handDiv.innerHTML = viewPlayer.hand.map((c, idx) => {
+        let extra = '';
+        if (!cur.isBot && !G.over) {
+          if (G.type === 'uno' && canPlayUno(c)) extra = 'playable';
+          if (G.type === 'canasta' && G.selected.includes(idx)) extra = 'selected';
+          if (G.type === 'deal') extra = 'playable';
+        }
+        return renderCardHTML(c, extra, `handleHandCardClick(${idx})`);
+      }).join('');
+    }
+
+    function handleDeckClick() {
+      if (!G || G.over) return;
+      const cur = G.players[G.turn];
+      if (cur.isBot) return;
+
+      if (G.type === 'uno') {
+        drawCards(cur, 1);
+        G.status = `${cur.name} drew 1 card.`;
+        nextTurn(1);
+      } else if (G.type === 'gin' && G.phase === 'draw') {
+        drawCards(cur, 1);
+        G.phase = 'play';
+        G.status = 'Tap a card in your hand to discard (or Knock).';
+        render();
+      } else if (G.type === 'canasta' && G.phase === 'draw') {
+        drawCards(cur, 2);
+        G.phase = 'play';
+        G.status = 'Select 3+ matching cards to Meld, or tap a card to Discard.';
+        render();
+      }
+    }
+
+    function handleDiscardClick() {
+      if (!G || G.over) return;
+      const cur = G.players[G.turn];
+      if (cur.isBot || G.discard.length === 0) return;
+
+      if (G.type === 'gin' && G.phase === 'draw') {
+        cur.hand.push(G.discard.pop());
+        G.phase = 'play';
+        G.status = 'Picked up discard! Tap a card in your hand to discard.';
+        render();
+      } else if (G.type === 'canasta' && G.phase === 'draw') {
+        const top = G.discard[G.discard.length - 1];
+        const matching = cur.hand.filter(c => c.rank === top.rank);
+        if (matching.length >= 2) {
+          cur.hand.push(...G.discard.splice(0));
+          G.frozen = false;
+          G.phase = 'play';
+          G.status = 'Picked up the entire Discard Pile!';
+          render();
+        } else {
+          G.status = 'Need 2 natural matching cards in hand to take the Discard pile.';
+          render();
+        }
+      }
+    }
+
+    function handleHandCardClick(idx) {
+      if (!G || G.over) return;
+      const cur = G.players[G.turn];
+      if (cur.isBot) return;
+
+      if (G.type === 'uno') {
+        playUnoCard(idx);
+      } else if (G.type === 'gin' && G.phase === 'play') {
+        G.discard.push(cur.hand.splice(idx, 1)[0]);
+        beep(480, 0.07);
+        nextTurn(1);
+      } else if (G.type === 'canasta' && G.phase === 'play') {
+        if (G.selected.includes(idx)) {
+          // Double-tap / tap selected card to discard if user wants, or toggle selection
+          G.selected = G.selected.filter(i => i !== idx);
+          render();
+        } else if (G.selected.length === 0 && confirm(`Discard ${cur.hand[idx].rank}${cur.hand[idx].suit} to end turn? (Cancel to select for Melding)`)) {
+          const disc = cur.hand.splice(idx, 1)[0];
+          G.discard.push(disc);
+          if (isCanastaWild(disc)) G.frozen = true;
+          if (cur.hand.length === 0) return endRound(cur, 'Went out in Canasta!', 35);
+          nextTurn(1);
+        } else {
+          G.selected.push(idx);
+          render();
+        }
+      } else if (G.type === 'deal') {
+        const card = cur.hand[idx];
+        if (card.kind === 'action') {
+          const bankIt = confirm(`Play "${card.name}" as an Action? (Click Cancel to bank it as $${card.val}M Cash instead)`);
+          playDealCard(idx, !bankIt);
+        } else {
+          playDealCard(idx, false);
+        }
+      }
+    }
+  </script>
+</body>
+</html>
